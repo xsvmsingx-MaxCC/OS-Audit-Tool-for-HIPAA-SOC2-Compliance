@@ -1,0 +1,19 @@
+# Audit reports contain staff emails and device details. Never commit them.
+*.txt
+!requirements.txt
+reports/
+uploads/
+
+# Local Apps Script deployment settings (hold the script ID)
+.clasp.json
+.clasprc.json
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc

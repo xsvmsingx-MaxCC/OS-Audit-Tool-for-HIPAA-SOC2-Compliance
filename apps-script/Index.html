@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IT Compliance Audit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1c2a2b;
+    --muted: #55686a;
+    --paper: #eef2f1;
+    --card: #ffffff;
+    --line: #c7d2d0;
+    --accent: #0e5a62;
+    --accent-ink: #ffffff;
+    --accent-soft: #dcebe9;
+    --warn: #9a4a06;
+    --ok: #17663a;
+    --err: #a3262a;
+    --radius: 6px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 400 17px/1.55 "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 680px; margin: 0 auto; padding: 40px 16px 72px; }
+  h1 { font-size: 2rem; line-height: 1.15; margin: 0 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 1.2rem; line-height: 1.25; margin: 0 0 6px; }
+  p { margin: 0 0 12px; max-width: 62ch; }
+  .lede { color: var(--muted); font-size: 1.08rem; margin-bottom: 32px; }
+
+  /* Steps are a real sequence, so the number is the one structural marker */
+  .step { display: grid; grid-template-columns: 40px 1fr; gap: 0 16px; margin-bottom: 8px; }
+  .step-num {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--accent); color: var(--accent-ink);
+    display: grid; place-items: center; font-weight: 700;
+  }
+  .step-rail { display: flex; flex-direction: column; align-items: center; }
+  .step-rail::after { content: ""; flex: 1; width: 2px; background: var(--line); margin: 6px 0; }
+  .step:last-of-type .step-rail::after { display: none; }
+  .step-body { padding-bottom: 32px; min-width: 0; }
+  .step.locked .step-num { background: var(--line); color: var(--muted); }
+  .step.locked h2 { color: var(--muted); }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin: 12px 0;
+  }
+  .panel h3 { margin: 0 0 8px; font-size: 1rem; }
+  .panel ul { margin: 0 0 8px; padding-left: 1.2em; }
+  .panel li { margin-bottom: 2px; }
+  .panel p:last-child, .panel ul:last-child { margin-bottom: 0; }
+  .small { font-size: 0.93rem; color: var(--muted); }
+
+  .os-picker { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 4px; border: 0; padding: 0; }
+  .os-picker legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
+  .os-picker input { position: absolute; opacity: 0; pointer-events: none; }
+  .os-picker label {
+    display: inline-block; padding: 10px 22px; min-width: 140px; text-align: center;
+    border: 2px solid var(--line); border-radius: var(--radius); background: var(--card);
+    cursor: pointer; font-weight: 700;
+  }
+  .os-picker input:checked + label { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .os-picker input:focus-visible + label { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .consent { display: flex; gap: 12px; align-items: flex-start; margin: 16px 0; cursor: pointer; }
+  .consent input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; accent-color: var(--accent); cursor: pointer; }
+  .consent span { max-width: 58ch; }
+
+  button, .btn {
+    font: inherit; font-weight: 700; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink);
+    border: 2px solid var(--accent); border-radius: var(--radius);
+    padding: 11px 22px;
+  }
+  button:hover:not(:disabled) { background: #0a464d; border-color: #0a464d; }
+  button:disabled { background: var(--line); border-color: var(--line); color: #6f7f81; cursor: not-allowed; }
+  button.secondary { background: transparent; color: var(--accent); }
+  button.secondary:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); }
+  button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .btn-small { padding: 5px 12px; font-size: 0.9rem; }
+
+  .cmd { display: flex; gap: 8px; align-items: stretch; margin: 8px 0 12px; }
+  .cmd code {
+    flex: 1; min-width: 0; overflow-x: auto; white-space: pre;
+    background: #14201f; color: #e6f0ee; border-radius: var(--radius);
+    padding: 12px 14px; font: 0.9rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+
+  .status { margin-top: 12px; font-weight: 700; min-height: 1.5em; }
+  .status.ok { color: var(--ok); }
+  .status.err { color: var(--err); }
+  .status.busy { color: var(--muted); }
+
+  .file-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+  input[type="file"] { max-width: 100%; font: inherit; }
+  [hidden] { display: none !important; }
+
+  @media (max-width: 480px) {
+    h1 { font-size: 1.6rem; }
+    .step { grid-template-columns: 32px 1fr; gap: 0 12px; }
+    .step-num { width: 32px; height: 32px; font-size: 0.9rem; }
+    .os-picker label { flex: 1; min-width: 0; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    button, .os-picker label { transition: background-color .12s, border-color .12s; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Check your computer against the IT security standard</h1>
+  <p class="lede">You will download a short script, run it once, and send us the report it creates. It takes about two minutes. The script only reads settings. It never changes anything on your computer.</p>
+
+  <!-- STEP 1 -->
+  <section class="step" aria-labelledby="s1">
+    <div class="step-rail"><div class="step-num" aria-hidden="true">1</div></div>
+    <div class="step-body">
+      <h2 id="s1">Choose your computer type</h2>
+      <p id="detected" class="small" aria-live="polite"></p>
+      <fieldset class="os-picker">
+        <legend class="sr-only" style="position:absolute;left:-9999px">Operating system</legend>
+        <input type="radio" name="os" id="os-mac" value="mac"><label for="os-mac">Mac</label>
+        <input type="radio" name="os" id="os-win" value="win"><label for="os-win">Windows</label>
+        <input type="radio" name="os" id="os-linux" value="linux"><label for="os-linux">Linux</label>
+      </fieldset>
+
+      <div class="panel">
+        <h3>What the script collects</h3>
+        <ul>
+          <li>Computer model, processor, core count and memory</li>
+          <li>Camera name, audio input type (USB, Bluetooth or built-in)</li>
+          <li>How you connect to the internet and your download and upload speed</li>
+          <li>Whether disk encryption and antivirus are on</li>
+          <li>Whether your account has a password set (the password itself is never read)</li>
+          <li>Screen sleep time and operating system version</li>
+          <li>Your date, time and the country your internet connection appears to be in</li>
+        </ul>
+        <p class="small">It does not read your files, browsing history, passwords or documents. The script saves its results to a text file on your computer and does not send anything by itself. To run the speed test and look up your country, it connects to Apple (Mac), Cloudflare (Windows and Linux) and geojs.io.</p>
+      </div>
+
+      <label class="consent">
+        <input type="checkbox" id="consent">
+        <span>I understand what the script collects. I agree to download it, run it on this computer, and share the report with IT.</span>
+      </label>
+    </div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section class="step locked" id="step2" aria-labelledby="s2">
+    <div class="step-rail"><div class="step-num" aria-hidden="true">2</div></div>
+    <div class="step-body">
+      <h2 id="s2">Download and run the script</h2>
+      <button type="button" id="download" disabled>Download audit script</button>
+      <p class="small" id="download-hint" style="margin-top:8px">Tick the box above to enable the download.</p>
+      <div class="status" id="download-status" role="status" aria-live="polite"></div>
+
+      <div id="run-help" hidden>
+        <div class="panel">
+          <h3 id="run-title"></h3>
+          <p id="run-where"></p>
+          <div class="cmd">
+            <code id="run-cmd"></code>
+            <button type="button" class="secondary btn-small" id="copy-cmd">Copy</button>
+          </div>
+          <p class="small" id="run-note"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section class="step locked" id="step3" aria-labelledby="s3">
+    <div class="step-rail"><div class="step-num" aria-hidden="true">3</div></div>
+    <div class="step-body">
+      <h2 id="s3">Upload your report</h2>
+      <p>When the script finishes, it prints the name of the report file. Select that <strong>.txt</strong> file here to send it to IT's Google Drive folder.</p>
+      <div class="file-row">
+        <input type="file" id="file" accept=".txt,text/plain" aria-label="Audit report file">
+      </div>
+      <button type="button" id="upload" disabled>Upload report</button>
+      <div class="status" id="upload-status" role="status" aria-live="polite"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var MAX_BYTES = 2 * 1024 * 1024;
+
+  var OS = {
+    mac: {
+      label: 'Mac',
+      file: 'macos_compliance_audit.sh',
+      where: 'Open Terminal (press Command + Space, type Terminal, press Return). Then paste this command and press Return:',
+      cmd: 'cd ~/Downloads && zsh macos_compliance_audit.sh',
+      note: 'Needs macOS 12 (Monterey) or later. Do not use your computer for the next 30 seconds while the speed test runs. The report is saved in your Downloads folder.',
+      bom: false
+    },
+    win: {
+      label: 'Windows',
+      file: 'windows_compliance_audit.ps1',
+      where: 'Open PowerShell (click Start, type PowerShell, press Enter). Then paste this command and press Enter:',
+      cmd: 'powershell -ExecutionPolicy Bypass -File "$HOME\\Downloads\\windows_compliance_audit.ps1"',
+      note: 'The -ExecutionPolicy Bypass part applies to this one run only. It does not change your settings. The speed test takes about 30 seconds. The report is saved in your Downloads folder and its location opens when the script finishes.',
+      bom: true
+    },
+    linux: {
+      label: 'Linux',
+      file: 'linux_compliance_audit.sh',
+      where: 'Open a terminal (press Ctrl + Alt + T, or search your applications for Terminal). Then paste this command and press Enter:',
+      cmd: 'cd ~/Downloads && bash linux_compliance_audit.sh',
+      note: 'Do not use your computer for the next 30 seconds while the speed test runs. The script does not need sudo or an administrator password. Run it from your normal desktop session so screen and audio settings can be read. The report is saved in your Downloads folder.',
+      bom: false
+    }
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var consent = $('consent'), dlBtn = $('download'), upBtn = $('upload'), fileInput = $('file');
+  var selected = null, downloaded = false;
+
+  function detectOS() {
+    var p = '';
+    try { p = (navigator.userAgentData && navigator.userAgentData.platform) || ''; } catch (e) {}
+    p = (p || navigator.platform || navigator.userAgent || '').toLowerCase();
+    if (/iphone|ipad|android|cros/.test(navigator.userAgent.toLowerCase())) return null;
+    if (p.indexOf('mac') > -1) return 'mac';
+    if (p.indexOf('win') > -1) return 'win';
+    if (p.indexOf('linux') > -1 || p.indexOf('x11') > -1) return 'linux';
+    return null;
+  }
+
+  function setStatus(el, cls, msg) { el.className = 'status ' + (cls || ''); el.textContent = msg || ''; }
+
+  function refresh() {
+    var ready = consent.checked && !!selected;
+    dlBtn.disabled = !ready;
+    $('step2').classList.toggle('locked', !ready);
+    $('download-hint').hidden = ready;
+    $('download-hint').textContent = !consent.checked
+      ? 'Tick the box above to enable the download.'
+      : 'Choose Mac, Windows or Linux above.';
+    $('step3').classList.toggle('locked', !(ready && downloaded));
+    upBtn.disabled = !(consent.checked && fileInput.files && fileInput.files.length);
+  }
+
+  function chooseOS(os) {
+    selected = os;
+    downloaded = false;
+    $('run-help').hidden = true;
+    setStatus($('download-status'), '', '');
+    dlBtn.textContent = 'Download audit script for ' + OS[os].label;
+    refresh();
+  }
+
+  document.querySelectorAll('input[name="os"]').forEach(function (r) {
+    r.addEventListener('change', function () { chooseOS(r.value); });
+  });
+  consent.addEventListener('change', refresh);
+  fileInput.addEventListener('change', function () { setStatus($('upload-status'), '', ''); refresh(); });
+
+  // ---- Download ----
+  dlBtn.addEventListener('click', function () {
+    if (!consent.checked || !selected) return;
+    var os = selected, info = OS[os];
+    dlBtn.disabled = true;
+    setStatus($('download-status'), 'busy', 'Preparing your file...');
+    google.script.run
+      .withSuccessHandler(function (text) {
+        var blob = new Blob([(info.bom ? '﻿' : '') + text], { type: 'text/plain;charset=utf-8' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = info.file;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+
+        $('run-title').textContent = 'Run it on ' + info.label;
+        $('run-where').textContent = info.where;
+        $('run-cmd').textContent = info.cmd;
+        $('run-note').textContent = info.note;
+        $('run-help').hidden = false;
+        setStatus($('download-status'), 'ok', 'Downloaded ' + info.file + '. Now run it as shown below.');
+        downloaded = true;
+        dlBtn.disabled = false;
+        refresh();
+      })
+      .withFailureHandler(function (err) {
+        setStatus($('download-status'), 'err', 'The download failed: ' + (err && err.message ? err.message : err) + ' Reload the page and try again.');
+        dlBtn.disabled = false;
+      })
+      .getScript(os, true);
+  });
+
+  $('copy-cmd').addEventListener('click', function () {
+    var btn = this, text = $('run-cmd').textContent;
+    function done() { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1500); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else { fallback(); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) {}
+      ta.remove();
+    }
+  });
+
+  // ---- Upload ----
+  upBtn.addEventListener('click', function () {
+    var f = fileInput.files && fileInput.files[0];
+    var st = $('upload-status');
+    if (!consent.checked) { setStatus(st, 'err', 'Tick the agreement box in step 1 first.'); return; }
+    if (!f) return;
+    if (!/\.txt$/i.test(f.name)) { setStatus(st, 'err', 'Choose the .txt report the script created.'); return; }
+    if (f.size > MAX_BYTES) { setStatus(st, 'err', 'That file is too large. The report should be only a few KB.'); return; }
+
+    upBtn.disabled = true;
+    setStatus(st, 'busy', 'Uploading...');
+    var reader = new FileReader();
+    reader.onerror = function () { setStatus(st, 'err', 'Could not read that file. Choose it again.'); upBtn.disabled = false; };
+    reader.onload = function () {
+      var base64 = String(reader.result).split(',')[1] || '';
+      google.script.run
+        .withSuccessHandler(function (res) {
+          setStatus(st, 'ok', 'Uploaded. IT has received ' + f.name + '. You can close this page.');
+          fileInput.value = '';
+          upBtn.disabled = true;
+        })
+        .withFailureHandler(function (err) {
+          setStatus(st, 'err', 'Upload failed: ' + (err && err.message ? err.message : err));
+          upBtn.disabled = false;
+        })
+        .uploadReport({ name: f.name, data: base64, consent: true });
+    };
+    reader.readAsDataURL(f);
+  });
+
+  // ---- Init ----
+  var guess = detectOS();
+  if (guess) {
+    $('os-' + guess).checked = true;
+    $('detected').textContent = 'We think you are using a ' + OS[guess].label + '. Change this if it is wrong.';
+    chooseOS(guess);
+  } else {
+    $('detected').textContent = 'We could not tell which computer you are using. Choose one.';
+    refresh();
+  }
+})();
+</script>
+</body>
+</html>
